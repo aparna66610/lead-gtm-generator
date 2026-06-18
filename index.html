@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Free small business lead GTM generator that creates a strategy workbook with partner verticals, outreach waves, referral plays, and compliance notes."
+    />
+    <title>Lead GTM Generator</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="workspace">
+        <aside class="input-panel" aria-label="Generator inputs">
+          <div class="brand-lockup">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <div>
+              <p class="eyebrow">Free open-source tool</p>
+              <h1>Lead GTM Generator</h1>
+            </div>
+          </div>
+
+          <form id="generator-form" class="form-stack">
+            <label>
+              Business preset
+              <select id="preset" name="preset">
+                <option value="photo">Photography / videography</option>
+                <option value="planner">Wedding / event planner</option>
+                <option value="consulting">Boutique consulting agency</option>
+                <option value="local-service">Local service business</option>
+                <option value="event-vendor">Florist / beauty / event vendor</option>
+                <option value="venue">Venue / event space</option>
+                <option value="real-estate">Real estate / mortgage</option>
+                <option value="wellness">Wellness / fitness studio</option>
+                <option value="food">Restaurant / catering</option>
+                <option value="nonprofit">Nonprofit / community org</option>
+                <option value="custom">Custom business</option>
+              </select>
+            </label>
+
+            <label>
+              Business type / niche
+              <input
+                id="businessNiche"
+                name="businessNiche"
+                type="text"
+                placeholder="e.g. newborn photographer, bookkeeping firm, wellness studio"
+              />
+            </label>
+
+            <label>
+              Business name
+              <input id="businessName" name="businessName" type="text" autocomplete="organization" />
+            </label>
+
+            <label>
+              Website
+              <input id="website" name="website" type="url" autocomplete="url" />
+            </label>
+
+            <label>
+              Markets
+              <input id="markets" name="markets" type="text" />
+              <span class="help-text">Separate multiple markets with commas.</span>
+            </label>
+
+            <label>
+              Core offer
+              <textarea id="coreOffer" name="coreOffer" rows="3"></textarea>
+            </label>
+
+            <div class="two-col">
+              <label>
+                Avg project value
+                <input id="averageValue" name="averageValue" type="number" min="0" step="500" />
+              </label>
+
+              <label>
+                Referral reward
+                <input id="referralReward" name="referralReward" type="number" min="0" step="50" />
+              </label>
+            </div>
+
+            <label>
+              Ideal customer
+              <textarea id="idealCustomer" name="idealCustomer" rows="3"></textarea>
+            </label>
+
+            <label>
+              Add your own verticals
+              <textarea
+                id="customVerticals"
+                name="customVerticals"
+                rows="3"
+                placeholder="e.g. Churches, boutique hotels, corporate HR teams, schools"
+              ></textarea>
+              <span class="help-text">Optional. Separate verticals with commas or new lines.</span>
+            </label>
+
+            <label>
+              Outreach tone
+              <select id="tone" name="tone">
+                <option value="polished">Polished</option>
+                <option value="warm">Warm</option>
+                <option value="direct">Direct</option>
+                <option value="community-first">Community-first</option>
+                <option value="luxury">Luxury</option>
+                <option value="casual">Casual</option>
+              </select>
+            </label>
+
+            <fieldset>
+              <legend>Growth goals</legend>
+              <label class="check-row">
+                <input type="checkbox" name="goals" value="referral partners" checked />
+                Referral partners
+              </label>
+              <label class="check-row">
+                <input type="checkbox" name="goals" value="retainers" checked />
+                B2B retainers
+              </label>
+              <label class="check-row">
+                <input type="checkbox" name="goals" value="press" checked />
+                Press and credibility
+              </label>
+              <label class="check-row">
+                <input type="checkbox" name="goals" value="direct customers" />
+                Direct customers
+              </label>
+            </fieldset>
+
+            <section class="import-box" aria-label="Paste lead rows">
+              <div>
+                <p class="eyebrow">Optional lead import</p>
+                <h2>Paste researched leads</h2>
+                <p class="help-text">
+                  Paste CSV or rows copied from a spreadsheet. Supported headers include business,
+                  market, category, contact, email, phone, address, Instagram, LinkedIn, website,
+                  source, and notes.
+                </p>
+              </div>
+              <textarea
+                id="leadPaste"
+                name="leadPaste"
+                rows="7"
+                placeholder="Business,Market,Category,Contact Name,Email,Instagram,Website,Source URL&#10;Example Venue,Los Angeles,Venues,Events Team,events@example.com,@examplevenue,example.com,https://example.com/contact"
+              ></textarea>
+              <div class="button-row">
+                <button id="import-leads" class="secondary-action" type="button">Import rows</button>
+                <button id="clear-imports" class="text-button" type="button">Clear</button>
+              </div>
+              <p id="import-status" class="status-line">No imported rows yet.</p>
+            </section>
+
+            <div class="button-row">
+              <button class="primary-action" type="submit">Generate GTM</button>
+              <button id="download-workbook" class="secondary-action" type="button">
+                Download XLSX
+              </button>
+            </div>
+            <p id="action-status" class="status-line action-status">Ready to generate.</p>
+          </form>
+        </aside>
+
+        <section class="output-panel" aria-live="polite">
+          <nav class="top-bar" aria-label="App status">
+            <div>
+              <p class="eyebrow">Strategy + import MVP</p>
+              <p class="status-copy">Generate a small-business GTM plan, paste verified leads, export the full workbook.</p>
+            </div>
+            <a class="docs-link" href="./docs/PRD.md">View PRD</a>
+          </nav>
+
+          <section class="summary-band" aria-label="Generated summary">
+            <div class="metric">
+              <span id="metric-categories">0</span>
+              <p>verticals</p>
+            </div>
+            <div class="metric">
+              <span id="metric-leads">0</span>
+              <p>research rows</p>
+            </div>
+            <div class="metric">
+              <span id="metric-waves">0</span>
+              <p>outreach waves</p>
+            </div>
+            <div class="metric">
+              <span id="metric-sheets">0</span>
+              <p>workbook tabs</p>
+            </div>
+          </section>
+
+          <section class="preview-grid">
+            <section class="panel category-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Step 1</p>
+                  <h2>Choose verticals</h2>
+                </div>
+                <button id="select-core" type="button" class="text-button">Core only</button>
+              </div>
+              <div id="category-list" class="category-list"></div>
+            </section>
+
+            <section class="panel workbook-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Step 2</p>
+                  <h2>Workbook preview</h2>
+                </div>
+                <div class="tab-buttons" role="tablist" aria-label="Preview tabs">
+                  <button class="tab-button active" type="button" data-view="leads">Leads</button>
+                  <button class="tab-button" type="button" data-view="plan">Plan</button>
+                  <button class="tab-button" type="button" data-view="templates">Templates</button>
+                  <button class="tab-button" type="button" data-view="tools">Tools</button>
+                </div>
+              </div>
+              <div id="preview-content"></div>
+            </section>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
