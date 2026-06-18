@@ -313,6 +313,7 @@ function getElements() {
     categoryList: document.querySelector("#category-list"),
     selectCore: document.querySelector("#select-core"),
     previewContent: document.querySelector("#preview-content"),
+    workbookName: document.querySelector("#workbook-name"),
     download: document.querySelector("#download-workbook"),
     importButton: document.querySelector("#import-leads"),
     clearImports: document.querySelector("#clear-imports"),
@@ -1135,7 +1136,19 @@ function buildWorkbookSheets(profile, categories, leads, waves, templates, scrip
 
 function renderPreview() {
   if (!state.workbook) return;
-  if (state.activeView === "plan") {
+  const labels = {
+    overview: "Overview",
+    leads: "Lead Research List",
+    plan: "Outreach Waves",
+    templates: "Email Templates",
+    tools: "Free Tools",
+  };
+  if (elements.workbookName) {
+    elements.workbookName.textContent = labels[state.activeView] || "Lead Research List";
+  }
+  if (state.activeView === "overview") {
+    renderOverview();
+  } else if (state.activeView === "plan") {
     renderPlan();
   } else if (state.activeView === "templates") {
     renderTemplates();
@@ -1144,23 +1157,85 @@ function renderPreview() {
   } else {
     renderLeads();
   }
+  resetSheetScroll();
 }
 
-function renderLeads() {
-  const rows = state.workbook.leads.slice(0, 12);
+function resetSheetScroll() {
+  if (!elements.previewContent) return;
+  requestAnimationFrame(() => {
+    elements.previewContent.scrollTop = 0;
+    elements.previewContent.scrollLeft = 0;
+    const tableWrap = elements.previewContent.querySelector(".table-wrap");
+    if (tableWrap) {
+      tableWrap.scrollTop = 0;
+      tableWrap.scrollLeft = 0;
+    }
+  });
+}
+
+function renderOverview() {
+  const profile = state.workbook.profile;
+  const rows = [
+    ["Business", profile.businessName || "Untitled business", "Company profile", profile.businessNiche || profile.taxonomyKey, "Up to date"],
+    ["Markets", profile.markets.join(", ") || "Primary market", "Input", `${state.workbook.categories.length} verticals`, "Ready"],
+    ["Lead rows", state.workbook.leads.length, "Generated workbook", `${state.workbook.importedLeads.length} imported`, "Ready"],
+    ["Outreach waves", state.workbook.waves.length, "Execution plan", "Month 1-3", "Ready"],
+    ["Referral program", referralRewardLabel(profile), "Growth play", "Past customers + partners", "Ready"],
+    ["Free tools", FREE_TOOLS.length, "Tool stack", "Apollo, CRM, Sheets", "Ready"],
+  ];
   elements.previewContent.innerHTML = `
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Type</th>
-            <th>Business / org</th>
-            <th>Market</th>
-            <th>Category</th>
-            <th>Email / social</th>
-            <th>Approach</th>
-            <th>Wave</th>
-            <th>Confidence</th>
+            <th class="row-check-head"><input type="checkbox" aria-label="Select all overview rows" /></th>
+            <th class="row-index-head">%</th>
+            <th class="col-company">Workbook field</th>
+            <th class="col-company">Value</th>
+            <th class="col-domain">Type</th>
+            <th class="col-wide">Notes</th>
+            <th class="col-status">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows
+            .map(
+              (row, index) => `
+                <tr>
+                  <td class="row-check"><input type="checkbox" aria-label="Select overview row ${index + 1}" /></td>
+                  <td class="row-index">${index + 1}</td>
+                  <td>${escapeHtml(row[0])}</td>
+                  <td>${escapeHtml(row[1])}</td>
+                  <td>${escapeHtml(row[2])}</td>
+                  <td>${escapeHtml(row[3])}</td>
+                  <td><span class="green-dot"></span>${escapeHtml(row[4])}</td>
+                </tr>
+              `
+            )
+            .join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderLeads() {
+  const rows = state.workbook.leads.slice(0, 18);
+  elements.previewContent.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="row-check-head"><input type="checkbox" aria-label="Select all leads" /></th>
+            <th class="row-index-head">%</th>
+            <th class="col-company">Find people from</th>
+            <th class="col-domain">Market</th>
+            <th class="col-domain">Category</th>
+            <th class="col-domain">Enrich Company</th>
+            <th class="col-url">Url</th>
+            <th class="col-status">Find Employee</th>
+            <th class="col-wide">AI snippet</th>
+            <th class="col-status">Status</th>
           </tr>
         </thead>
         <tbody>
@@ -1168,23 +1243,22 @@ function renderLeads() {
             .map(
               (lead) => `
               <tr>
-                <td>${escapeHtml(lead.rowType)}</td>
+                <td class="row-check"><input type="checkbox" aria-label="Select lead ${lead.number}" /></td>
+                <td class="row-index">${escapeHtml(lead.number)}</td>
                 <td>${escapeHtml(lead.businessName)}</td>
                 <td>${escapeHtml(lead.market)}</td>
                 <td>${escapeHtml(lead.category)}</td>
+                <td><span class="green-dot"></span>${escapeHtml(lead.website || lead.businessName)}</td>
+                <td class="cell-link">${escapeHtml(lead.sourceUrl || lead.website || "Missing input")}</td>
                 <td>${escapeHtml([lead.email, lead.instagram, lead.linkedIn].filter(Boolean).join(" | ") || "Add after research")}</td>
-                <td>${escapeHtml(lead.approach)}</td>
-                <td>${escapeHtml(lead.wave)}</td>
-                <td><span class="badge">${escapeHtml(lead.confidence)}</span></td>
+                <td>${escapeHtml(lead.offerAngle)}</td>
+                <td><span class="${lead.confidence === CONFIDENCE_UNVERIFIED ? "orange-dot" : "green-dot"}"></span>${escapeHtml(lead.confidence)}</td>
               </tr>
             `
             )
             .join("")}
         </tbody>
       </table>
-    </div>
-    <div class="note-card warning" style="margin-top: 12px;">
-      <p>Generated research rows leave contact fields blank. Pasted/imported rows can include emails, socials, phone numbers, addresses, and source URLs when you provide them.</p>
     </div>
   `;
 }
@@ -1195,22 +1269,28 @@ function renderPlan() {
       <table>
         <thead>
           <tr>
-            <th>Wave</th>
-            <th>Timing</th>
-            <th>Targets</th>
-            <th>Action</th>
-            <th>Success metric</th>
+            <th class="row-check-head"><input type="checkbox" aria-label="Select all waves" /></th>
+            <th class="row-index-head">%</th>
+            <th class="col-domain">Wave</th>
+            <th class="col-domain">Timing</th>
+            <th class="col-wide">Target categories</th>
+            <th class="col-wide">Send action</th>
+            <th class="col-wide">Follow-up</th>
+            <th class="col-status">Success metric</th>
           </tr>
         </thead>
         <tbody>
           ${state.workbook.waves
             .map(
-              (wave) => `
+              (wave, index) => `
               <tr>
+                <td class="row-check"><input type="checkbox" aria-label="Select wave ${index + 1}" /></td>
+                <td class="row-index">${index + 1}</td>
                 <td>${escapeHtml(wave.wave)}</td>
                 <td>${escapeHtml(wave.timing)}</td>
                 <td>${escapeHtml(wave.targetCategories)}</td>
                 <td>${escapeHtml(wave.sendAction)}</td>
+                <td>${escapeHtml(wave.followUp)}</td>
                 <td>${escapeHtml(wave.successMetric)}</td>
               </tr>
             `
@@ -1219,49 +1299,77 @@ function renderPlan() {
         </tbody>
       </table>
     </div>
-    <div class="stack-list" style="margin-top: 12px;">
-      <article class="note-card">
-        <h3>Referral play</h3>
-        <p>Offer a $${escapeHtml(state.workbook.profile.referralReward || 500)} thank-you reward after a referred client books and pays a deposit. Start with old clients, planners, venues, and community leaders.</p>
-      </article>
-      <article class="note-card">
-        <h3>Retainer angle</h3>
-        <p>Turn the strongest verticals into repeat partner channels: preferred-vendor lists, recurring project packages, workshops, or simple retainers where the buyer has repeat need.</p>
-      </article>
-    </div>
   `;
 }
 
 function renderTemplates() {
   elements.previewContent.innerHTML = `
-    <div class="stack-list">
-      ${state.workbook.templates
-        .slice(0, 5)
-        .map(
-          (template) => `
-          <article class="note-card">
-            <h3>${escapeHtml(template.category)}</h3>
-            <p><strong>Subject:</strong> ${escapeHtml(template.subject)}</p>
-            <p>${escapeHtml(template.body).replace(/\n/g, "<br />")}</p>
-          </article>
-        `
-        )
-        .join("")}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="row-check-head"><input type="checkbox" aria-label="Select all templates" /></th>
+            <th class="row-index-head">%</th>
+            <th class="col-domain">Category</th>
+            <th class="col-domain">Channel</th>
+            <th class="col-wide">Subject</th>
+            <th class="col-wide">Cold LinkedIn Message</th>
+            <th class="col-status">AI status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${state.workbook.templates
+            .map(
+              (template, index) => `
+              <tr>
+                <td class="row-check"><input type="checkbox" aria-label="Select template ${index + 1}" /></td>
+                <td class="row-index">${index + 1}</td>
+                <td>${escapeHtml(template.category)}</td>
+                <td>${escapeHtml(template.channel)}</td>
+                <td>${escapeHtml(template.subject)}</td>
+                <td>${escapeHtml(template.body.replace(/\n/g, " "))}</td>
+                <td><span class="green-dot"></span>100%</td>
+              </tr>
+            `
+            )
+            .join("")}
+        </tbody>
+      </table>
     </div>
   `;
 }
 
 function renderTools() {
   elements.previewContent.innerHTML = `
-    <div class="stack-list">
-      ${FREE_TOOLS.map(
-        ([name, use, link, how]) => `
-        <article class="note-card">
-          <h3>${escapeHtml(name)}</h3>
-          <p>${escapeHtml(use)} ${escapeHtml(how)} <a href="${escapeAttr(link)}" target="_blank" rel="noreferrer">Open</a></p>
-        </article>
-      `
-      ).join("")}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="row-check-head"><input type="checkbox" aria-label="Select all tools" /></th>
+            <th class="row-index-head">%</th>
+            <th class="col-company">Tool</th>
+            <th class="col-wide">Use</th>
+            <th class="col-url">Url</th>
+            <th class="col-wide">How to use it</th>
+            <th class="col-status">Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${FREE_TOOLS.map(
+            ([name, use, link, how], index) => `
+              <tr>
+                <td class="row-check"><input type="checkbox" aria-label="Select tool ${index + 1}" /></td>
+                <td class="row-index">${index + 1}</td>
+                <td>${escapeHtml(name)}</td>
+                <td>${escapeHtml(use)}</td>
+                <td class="cell-link">${escapeHtml(link)}</td>
+                <td>${escapeHtml(how)}</td>
+                <td><span class="green-dot"></span>Free tier</td>
+              </tr>
+            `
+          ).join("")}
+        </tbody>
+      </table>
     </div>
   `;
 }
