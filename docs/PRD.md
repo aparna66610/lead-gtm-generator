@@ -610,8 +610,7 @@ CAN-SPAM basics to surface:
 - Tailwind CSS.
 - ExcelJS for styled workbook generation.
 - Local browser state only.
-- GitHub Pages deployment.
-- GitHub Actions for build/deploy.
+- GitHub Pages deployment from the main branch root.
 
 Why this stack:
 
@@ -745,7 +744,7 @@ Open-source health:
 2. Add MIT license or another permissive license.
 3. Add README with product purpose, screenshots, local setup, and responsible-use warning.
 4. Add synthetic sample data only.
-5. Add GitHub Actions workflow for GitHub Pages.
+5. Configure GitHub Pages to deploy from the `main` branch root.
 6. Deploy static app.
 7. Share from relevant small-business sites, communities, and founder portfolios as a free tool.
 8. Add a neutral "open-source small business GTM generator" note.

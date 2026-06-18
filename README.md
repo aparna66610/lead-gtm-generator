@@ -39,8 +39,8 @@ Then visit `http://localhost:5173`.
 
 1. Create a public GitHub repository.
 2. Push this folder.
-3. In GitHub, enable Pages from GitHub Actions.
-4. The included workflow publishes the static site.
+3. In GitHub, go to `Settings -> Pages`.
+4. Set `Source` to `Deploy from a branch`, choose `main`, and choose `/ (root)`.
 
 ## Responsible Use
 
