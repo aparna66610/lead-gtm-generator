@@ -1,7 +1,7 @@
 "use strict";
 
 const APP_NAME = "Find Rats";
-const APP_VERSION = "0.4.0";
+const APP_VERSION = "0.4.1";
 const STORAGE_KEY = "find-rats-workbooks-v1";
 const BACKEND_URL_KEY = "find-rats-backend-url-v1";
 const OWNER_ID_KEY = "find-rats-owner-id-v1";
@@ -303,6 +303,7 @@ const FREE_TOOLS = [
 
 let state = {
   activeView: "leads",
+  toolsOpen: true,
   selectedCategories: new Set(),
   importedLeads: [],
   savedWorkbooks: [],
@@ -316,6 +317,7 @@ let elements = null;
 
 function getElements() {
   return {
+    shell: document.querySelector(".workbook-shell"),
     form: document.querySelector("#generator-form"),
     preset: document.querySelector("#preset"),
     categoryList: document.querySelector("#category-list"),
@@ -323,7 +325,13 @@ function getElements() {
     previewContent: document.querySelector("#preview-content"),
     workbookName: document.querySelector("#workbook-name"),
     download: document.querySelector("#download-workbook"),
+    toggleTools: document.querySelector("#toggle-tools"),
+    collapseTools: document.querySelector("#collapse-tools"),
     saveButtons: document.querySelectorAll(".js-save-workbook"),
+    navItems: document.querySelectorAll(".nav-item"),
+    navButtons: document.querySelectorAll("[data-nav-view]"),
+    statusButtons: document.querySelectorAll("[data-status]"),
+    toolTabs: document.querySelectorAll(".tool-tabs button"),
     savedWorkbooks: document.querySelector("#savedWorkbooks"),
     loadWorkbook: document.querySelector("#load-workbook"),
     deleteWorkbook: document.querySelector("#delete-workbook"),
@@ -369,6 +377,7 @@ function init() {
   loadSavedState();
   loadPreset("photo");
   bindEvents();
+  setToolsOpen(true);
   renderStorageUi();
   if (state.savedWorkbooks.length) {
     loadSavedWorkbook(state.savedWorkbooks[0].id, { quiet: true });
@@ -378,6 +387,47 @@ function init() {
 }
 
 function bindEvents() {
+  elements.navButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      activateSidebarItem(button);
+      activateTab(button.dataset.navView);
+      if (button.dataset.openTools === "true") {
+        setToolsOpen(true);
+      }
+      focusToolTarget(button.dataset.focusTarget);
+      renderPreview();
+    });
+  });
+
+  elements.statusButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      activateSidebarItem(button);
+      setActionStatus(button.dataset.status);
+      if (button.dataset.openTools === "true") {
+        setToolsOpen(true);
+      }
+    });
+  });
+
+  elements.toggleTools.addEventListener("click", () => {
+    setToolsOpen(!state.toolsOpen);
+  });
+
+  elements.collapseTools.addEventListener("click", () => {
+    setToolsOpen(false);
+  });
+
+  elements.toolTabs.forEach((button) => {
+    button.addEventListener("click", () => {
+      activateToolTab(button);
+      if (button.dataset.navView) {
+        activateTab(button.dataset.navView);
+        renderPreview();
+      }
+      focusToolTarget(button.dataset.toolTarget);
+    });
+  });
+
   elements.preset.addEventListener("change", () => {
     loadPreset(elements.preset.value);
     generateAndRender();
@@ -1555,6 +1605,55 @@ function activateTab(view) {
   state.activeView = ["overview", "leads", "plan", "templates", "tools"].includes(view) ? view : "leads";
   document.querySelectorAll(".tab-button").forEach((button) => {
     button.classList.toggle("active", button.dataset.view === state.activeView);
+  });
+  updateSidebarActiveState(state.activeView);
+}
+
+function setToolsOpen(isOpen) {
+  state.toolsOpen = Boolean(isOpen);
+  if (!elements?.shell || !elements?.toggleTools) return;
+  elements.shell.classList.toggle("tools-collapsed", !state.toolsOpen);
+  elements.toggleTools.setAttribute("aria-expanded", String(state.toolsOpen));
+  elements.toggleTools.textContent = state.toolsOpen ? "Tools ⇠" : "Tools ⇢";
+}
+
+function activateSidebarItem(activeItem) {
+  if (!activeItem?.classList?.contains("nav-item")) return;
+  elements.navItems.forEach((item) => item.classList.remove("active"));
+  activeItem.classList.add("active");
+}
+
+function updateSidebarActiveState(view) {
+  const preferred = {
+    overview: "overview",
+    leads: "leads",
+    plan: "plan",
+    templates: "templates",
+    tools: "tools",
+  };
+  const match = Array.from(elements.navItems).find((item) => item.dataset.navView === preferred[view]);
+  if (match) {
+    activateSidebarItem(match);
+  }
+}
+
+function activateToolTab(activeTab) {
+  if (!activeTab) return;
+  elements.toolTabs.forEach((button) => button.classList.remove("active"));
+  activeTab.classList.add("active");
+  setToolsOpen(true);
+}
+
+function focusToolTarget(targetId) {
+  if (!targetId) return;
+  setToolsOpen(true);
+  requestAnimationFrame(() => {
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    target.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (typeof target.focus === "function") {
+      target.focus({ preventScroll: true });
+    }
   });
 }
 

@@ -126,11 +126,15 @@ a {
   display: flex;
   align-items: center;
   gap: 11px;
+  width: 100%;
   min-height: 34px;
   border-radius: 11px;
+  border: 0;
+  background: transparent;
   padding: 6px 10px;
   color: #1f2937;
   font-weight: 650;
+  text-align: left;
 }
 
 .nav-item span {
@@ -158,7 +162,7 @@ a {
   font-weight: 750;
 }
 
-.nav-item[href="#mcp"] b {
+.nav-item[data-status^="Optional"] b {
   border-color: #ffcdb7;
   color: #ff7d3f;
 }
@@ -332,6 +336,11 @@ a {
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+  transition: grid-template-columns 180ms ease;
+}
+
+.workbook-shell.tools-collapsed .workbook-grid {
+  grid-template-columns: minmax(0, 1fr) 0;
 }
 
 .sheet-panel {
@@ -508,6 +517,15 @@ tbody tr:hover td {
   overflow: auto;
   background: #fff;
   padding: 14px;
+  transition:
+    padding 180ms ease,
+    visibility 180ms ease;
+}
+
+.workbook-shell.tools-collapsed .tools-panel {
+  visibility: hidden;
+  padding: 0;
+  overflow: hidden;
 }
 
 .tools-heading {

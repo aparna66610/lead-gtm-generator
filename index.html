@@ -20,24 +20,23 @@
         </div>
 
         <nav class="side-nav" aria-label="Primary">
-          <a class="nav-item" href="#workbook"><span>⌂</span>Home</a>
-          <a class="nav-item active" href="#find-leads"><span>☷</span>Find rats</a>
-          <a class="nav-item" href="#workbook"><span>▦</span>Workbooks</a>
+          <button class="nav-item" type="button" data-nav-view="overview"><span>⌂</span>Home</button>
+          <button class="nav-item active" type="button" data-nav-view="leads" data-open-tools="true"><span>☷</span>Find rats</button>
+          <button class="nav-item" type="button" data-nav-view="overview" data-open-tools="true" data-focus-target="savedWorkbooks"><span>▦</span>Workbooks</button>
         </nav>
 
         <div class="nav-section">
           <p>Orchestration</p>
-          <a class="nav-item" href="#signals"><span>♞</span>Signals</a>
-          <a class="nav-item muted" href="#ads"><span>◎</span>Ads <b>Upgrade</b></a>
-          <a class="nav-item" href="#campaigns"><span>▱</span>Campaigns</a>
-          <a class="nav-item" href="#functions"><span>⚙</span>Functions</a>
-          <a class="nav-item" href="#mcp"><span>▣</span>MCP <b>Beta</b></a>
+          <button class="nav-item" type="button" data-nav-view="plan"><span>♞</span>Signals</button>
+          <button class="nav-item muted" type="button" data-status="Ads are not part of this free workbook MVP."><span>◎</span>Ads <b>Upgrade</b></button>
+          <button class="nav-item" type="button" data-nav-view="templates"><span>▱</span>Campaigns</button>
+          <button class="nav-item" type="button" data-nav-view="tools" data-open-tools="true"><span>⚙</span>Functions</button>
+          <button class="nav-item" type="button" data-status="Optional backend sync is available through the Backup URL field."><span>▣</span>MCP <b>Beta</b></button>
         </div>
 
         <div class="sidebar-bottom">
-          <a class="nav-item" href="#exports"><span>⇩</span>Exports</a>
-          <a class="nav-item" href="#settings"><span>⚙</span>Settings</a>
-          <a class="nav-item" href="./docs/PRD.md"><span>◇</span>PRD</a>
+          <button class="nav-item" type="button" data-nav-view="tools"><span>⇩</span>Exports</button>
+          <button class="nav-item" type="button" data-open-tools="true"><span>⚙</span>Settings</button>
         </div>
       </aside>
 
@@ -53,7 +52,6 @@
           </div>
           <div class="top-actions">
             <button class="secondary-action compact js-save-workbook" type="button">Save</button>
-            <a class="secondary-action compact" href="./docs/PRD.md">View PRD</a>
             <button id="download-workbook" class="primary-action compact" type="button">Download XLSX</button>
           </div>
         </header>
@@ -81,8 +79,8 @@
           <button class="icon-button" type="button" aria-label="Search">⌕</button>
           <span class="toolbar-spacer"></span>
           <button class="secondary-action compact sandbox" type="button">▰ Sandbox Mode</button>
-          <button class="secondary-action compact" type="button">🌈 Sculptor</button>
-          <button class="primary-action compact" type="button">Tools ⇠</button>
+          <button class="secondary-action compact" type="button" data-nav-view="overview">Workbook</button>
+          <button id="toggle-tools" class="primary-action compact" type="button" aria-expanded="true" aria-controls="generator-tools">Tools ⇠</button>
         </section>
 
         <section class="workbook-grid">
@@ -95,21 +93,21 @@
             </div>
           </section>
 
-          <aside class="tools-panel" aria-label="Generator tools">
+          <aside id="generator-tools" class="tools-panel" aria-label="Generator tools">
             <div class="tools-heading">
               <h2>Tools</h2>
-              <button class="icon-button" type="button" aria-label="Collapse tools">▱</button>
+              <button id="collapse-tools" class="icon-button" type="button" aria-label="Collapse tools">▱</button>
             </div>
             <label class="tool-search">
               <span>⌕</span>
               <input type="search" placeholder="Search" aria-label="Search tools" />
             </label>
             <div class="tool-tabs" aria-label="Tool groups">
-              <button type="button">⇩<span>Import</span></button>
-              <button type="button">♞<span>Signals</span></button>
-              <button class="active" type="button">ϟ<span>Enrich</span></button>
-              <button type="button">▣<span>Functions</span></button>
-              <button type="button">↗<span>Export</span></button>
+              <button type="button" data-tool-target="leadPaste">⇩<span>Import</span></button>
+              <button type="button" data-nav-view="plan">♞<span>Signals</span></button>
+              <button class="active" type="button" data-tool-target="businessNiche">ϟ<span>Enrich</span></button>
+              <button type="button" data-nav-view="tools">▣<span>Functions</span></button>
+              <button type="button" data-nav-view="tools">↗<span>Export</span></button>
             </div>
 
             <form id="generator-form" class="form-stack">
@@ -330,6 +328,6 @@
         });
       });
     </script>
-    <script src="./app.js?v=0.4.0"></script>
+    <script src="./app.js?v=0.4.1"></script>
   </body>
 </html>
