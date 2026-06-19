@@ -1,14 +1,14 @@
-# PRD: Small Business Lead GTM Generator
+# PRD: Find Rats
 
 Date: 2026-06-17
 Status: Draft v1
-Working product name: Lead GTM Generator
+Working product name: Find Rats
 Public positioning: neutral open-source small-business tool
 Primary output: downloadable Excel workbook plus an on-page mini go-to-market plan
 
 ## 1. Summary
 
-Build and publish a free, open-source web tool that helps small U.S. businesses generate a practical lead-generation workbook and mini go-to-market plan. The tool is aimed at service businesses that need more customers but do not have a sales team: photographers, wedding/event vendors, event planners, boutique consulting agencies, local creative studios, home/service professionals, and small B2B agencies.
+Build and publish a free, open-source web tool that helps small U.S. businesses generate a practical lead-generation workbook and mini go-to-market plan. The tool is named Find Rats and is aimed at service businesses that need more customers but do not have a sales team: photographers, wedding/event vendors, event planners, boutique consulting agencies, local creative studios, home/service professionals, and small B2B agencies.
 
 The first strategy pattern comes from a wedding and event photography/videography business moving beyond only direct-to-consumer outreach. The tool should help businesses build referral engines with planners, venues, churches, temples, florists, beauty teams, event planners, publications, directories, past clients, and other trusted partners who can repeatedly refer work.
 
@@ -51,8 +51,9 @@ This product should bridge those gaps.
 - Generate a useful mini-GTM workbook in under 10 minutes.
 - Support multiple small-business types, starting with photography/videography, event planning, and boutique consulting.
 - Export a polished Excel workbook that small-business owners can use immediately.
+- Save and reopen workbooks locally without an account.
 - Make the experience publishable as an open-source side project on GitHub.
-- Keep the MVP usable without a paid backend or private API.
+- Keep the MVP usable without a paid backend or private API, with optional user-provided backup.
 - Encourage ethical, personalized outreach instead of bulk spam.
 - Give users a realistic next step: free Apollo.io, Google Business Profile, a free CRM, Google Sheets, and other low-cost tools.
 
@@ -63,7 +64,7 @@ This product should bridge those gaps.
 - No scraping behind logins, bypassing paywalls, or collecting personal data from non-public sources.
 - No automatic publishing of real lead lists into the open-source repo.
 - No replacement for legal advice on email, privacy, telemarketing, or data licensing.
-- No server-side storage of user business data in the MVP.
+- No required server-side storage of user business data in the MVP.
 
 ## 6. Target Users
 
@@ -604,12 +605,12 @@ CAN-SPAM basics to surface:
 
 ### MVP stack
 
-- Vite.
-- React.
-- TypeScript.
-- Tailwind CSS.
-- ExcelJS for styled workbook generation.
-- Local browser state only.
+- Static HTML.
+- Static CSS.
+- Vanilla JavaScript.
+- Browser-native XLSX generation.
+- Local browser state by default.
+- Optional Cloudflare Workers + D1 workbook backup.
 - GitHub Pages deployment from the main branch root.
 
 Why this stack:
@@ -619,11 +620,11 @@ Why this stack:
 - Avoids server cost.
 - Avoids exposing private API keys.
 - Supports real Excel styling better than a plain CSV export.
-- Keeps user data in the browser for MVP.
+- Keeps user data in the browser unless the user adds a backup URL.
 
 ### Future stack options
 
-- Netlify or Vercel functions for optional enrichment.
+- Cloudflare Workers, Netlify, or Vercel functions for optional enrichment.
 - Supabase for optional saved projects.
 - User-provided API keys for AI/search enrichment.
 - OpenAI-compatible provider abstraction if AI generation becomes part of the hosted product.

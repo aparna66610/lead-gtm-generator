@@ -1,0 +1,8 @@
+name = "find-rats-backend"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "find-rats-workbooks"
+database_id = "replace-with-your-d1-database-id"

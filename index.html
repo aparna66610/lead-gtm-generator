@@ -5,22 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Free small business lead GTM generator that creates a strategy workbook with partner verticals, outreach waves, referral plays, and compliance notes."
+      content="Find Rats is a free small business lead workbook generator for partner verticals, outreach waves, referral plays, and practical GTM research."
     />
-    <title>Lead GTM Generator</title>
+    <title>Find Rats</title>
+    <link rel="icon" href="./assets/cat-icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <main class="clay-shell">
       <aside class="clay-sidebar" aria-label="Workspace navigation">
         <div class="brand-lockup">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <span class="brand-word">lead</span>
+          <span class="brand-mark" aria-hidden="true"><img src="./assets/cat-icon.svg" alt="" /></span>
+          <span class="brand-word">Find Rats</span>
         </div>
 
         <nav class="side-nav" aria-label="Primary">
           <a class="nav-item" href="#workbook"><span>⌂</span>Home</a>
-          <a class="nav-item active" href="#find-leads"><span>☷</span>Find leads</a>
+          <a class="nav-item active" href="#find-leads"><span>☷</span>Find rats</a>
           <a class="nav-item" href="#workbook"><span>▦</span>Workbooks</a>
         </nav>
 
@@ -46,11 +47,12 @@
             <span class="folder-icon">□</span>
             <span>Home</span>
             <span>/</span>
-            <span>Lead GTM Workbook</span>
+            <span>Find Rats Workbook</span>
             <span>/</span>
             <strong id="workbook-name">Lead Research List</strong>
           </div>
           <div class="top-actions">
+            <button class="secondary-action compact js-save-workbook" type="button">Save</button>
             <a class="secondary-action compact" href="./docs/PRD.md">View PRD</a>
             <button id="download-workbook" class="primary-action compact" type="button">Download XLSX</button>
           </div>
@@ -112,7 +114,7 @@
 
             <form id="generator-form" class="form-stack">
               <div class="tool-card">
-                <p class="eyebrow">Find leads</p>
+                <p class="eyebrow">Find rats</p>
                 <h3>Workbook setup</h3>
                 <label>
                   Business preset
@@ -157,6 +159,46 @@
                   <input id="website" name="website" type="url" autocomplete="url" />
                 </label>
               </div>
+
+              <section class="tool-card storage-card" aria-label="Saved workbooks">
+                <div class="panel-heading compact-heading">
+                  <div>
+                    <p class="eyebrow">Workbooks</p>
+                    <h3>Saved workbooks</h3>
+                  </div>
+                  <button class="text-button js-save-workbook" type="button">Save current</button>
+                </div>
+
+                <label>
+                  Open workbook
+                  <select id="savedWorkbooks" name="savedWorkbooks">
+                    <option value="">Current draft</option>
+                  </select>
+                </label>
+
+                <div class="button-row">
+                  <button id="load-workbook" class="secondary-action compact" type="button">Open</button>
+                  <button id="delete-workbook" class="text-button danger" type="button">Delete</button>
+                </div>
+
+                <div class="button-row">
+                  <button id="export-json" class="secondary-action compact" type="button">Export JSON</button>
+                  <button id="import-json" class="secondary-action compact" type="button">Import JSON</button>
+                  <input id="import-json-file" type="file" accept=".json,application/json" hidden />
+                </div>
+
+                <label>
+                  Backup URL
+                  <input id="backendUrl" name="backendUrl" type="url" placeholder="https://your-worker.workers.dev" />
+                </label>
+
+                <div class="button-row">
+                  <button id="save-backend-url" class="secondary-action compact" type="button">Save URL</button>
+                  <button id="sync-backend" class="primary-action compact" type="button">Sync</button>
+                </div>
+
+                <p id="storage-status" class="status-line">Saved on this device.</p>
+              </section>
 
               <div class="tool-card">
                 <p class="eyebrow">AI inputs</p>
@@ -277,6 +319,17 @@
       </section>
     </main>
 
-    <script src="./app.js"></script>
+    <script>
+      window.__findRatsErrors = [];
+      window.addEventListener("error", (event) => {
+        window.__findRatsErrors.push({
+          message: event.message,
+          source: event.filename,
+          line: event.lineno,
+          column: event.colno,
+        });
+      });
+    </script>
+    <script src="./app.js?v=0.4.0"></script>
   </body>
 </html>

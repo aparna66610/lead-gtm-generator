@@ -1,6 +1,10 @@
 "use strict";
 
-const APP_VERSION = "0.3.0";
+const APP_NAME = "Find Rats";
+const APP_VERSION = "0.4.0";
+const STORAGE_KEY = "find-rats-workbooks-v1";
+const BACKEND_URL_KEY = "find-rats-backend-url-v1";
+const OWNER_ID_KEY = "find-rats-owner-id-v1";
 const CONFIDENCE_UNVERIFIED = "Unverified";
 const CAN_SPAM_FOOTER =
   "Compliance note: Before sending commercial email, verify the contact, use accurate sender details, include your business mailing address when required, and provide a clear opt-out path.";
@@ -301,6 +305,10 @@ let state = {
   activeView: "leads",
   selectedCategories: new Set(),
   importedLeads: [],
+  savedWorkbooks: [],
+  activeWorkbookId: "",
+  backendUrl: "",
+  ownerId: "",
   workbook: null,
 };
 
@@ -315,6 +323,17 @@ function getElements() {
     previewContent: document.querySelector("#preview-content"),
     workbookName: document.querySelector("#workbook-name"),
     download: document.querySelector("#download-workbook"),
+    saveButtons: document.querySelectorAll(".js-save-workbook"),
+    savedWorkbooks: document.querySelector("#savedWorkbooks"),
+    loadWorkbook: document.querySelector("#load-workbook"),
+    deleteWorkbook: document.querySelector("#delete-workbook"),
+    exportJson: document.querySelector("#export-json"),
+    importJson: document.querySelector("#import-json"),
+    importJsonFile: document.querySelector("#import-json-file"),
+    backendUrl: document.querySelector("#backendUrl"),
+    saveBackendUrl: document.querySelector("#save-backend-url"),
+    syncBackend: document.querySelector("#sync-backend"),
+    storageStatus: document.querySelector("#storage-status"),
     importButton: document.querySelector("#import-leads"),
     clearImports: document.querySelector("#clear-imports"),
     importStatus: document.querySelector("#import-status"),
@@ -347,9 +366,15 @@ function category(name, segment, whyItMatters, bestApproach, defaultWave, leadQu
 
 function init() {
   elements = getElements();
+  loadSavedState();
   loadPreset("photo");
   bindEvents();
-  generateAndRender();
+  renderStorageUi();
+  if (state.savedWorkbooks.length) {
+    loadSavedWorkbook(state.savedWorkbooks[0].id, { quiet: true });
+  } else {
+    generateAndRender();
+  }
 }
 
 function bindEvents() {
@@ -386,13 +411,53 @@ function bindEvents() {
     generateAndRender();
   });
 
+  elements.saveButtons.forEach((button) => {
+    button.addEventListener("click", async () => {
+      const snapshot = saveWorkbook();
+      await syncWorkbookToBackend(snapshot, { quiet: true });
+    });
+  });
+
+  elements.loadWorkbook.addEventListener("click", () => {
+    loadSavedWorkbook(elements.savedWorkbooks.value);
+  });
+
+  elements.deleteWorkbook.addEventListener("click", () => {
+    deleteSavedWorkbook(elements.savedWorkbooks.value);
+  });
+
+  elements.exportJson.addEventListener("click", () => {
+    exportWorkbookJson();
+  });
+
+  elements.importJson.addEventListener("click", () => {
+    elements.importJsonFile.click();
+  });
+
+  elements.importJsonFile.addEventListener("change", () => {
+    importWorkbookJson(elements.importJsonFile.files?.[0]);
+    elements.importJsonFile.value = "";
+  });
+
+  elements.saveBackendUrl.addEventListener("click", () => {
+    state.backendUrl = normalizeBackendUrl(elements.backendUrl.value);
+    persistBackendSettings();
+    renderStorageUi();
+    setStorageStatus(state.backendUrl ? "Backup URL saved." : "Backup URL cleared. Workbooks stay on this device.");
+  });
+
+  elements.syncBackend.addEventListener("click", async () => {
+    const snapshot = saveWorkbook({ quiet: true });
+    await syncWorkbookToBackend(snapshot);
+  });
+
   elements.download.addEventListener("click", () => {
     try {
       if (!state.workbook) {
         generateAndRender();
       }
       const profile = readProfile();
-      const filename = `${slugify(profile.businessName || "lead-gtm")}-mini-gtm.xlsx`;
+      const filename = `${slugify(profile.businessName || "find-rats")}-workbook.xlsx`;
       downloadBlob(createXlsx(state.workbook.sheets), filename);
       setActionStatus(`Download started: ${filename}`);
     } catch (error) {
@@ -402,9 +467,7 @@ function bindEvents() {
 
   document.querySelectorAll(".tab-button").forEach((button) => {
     button.addEventListener("click", () => {
-      state.activeView = button.dataset.view;
-      document.querySelectorAll(".tab-button").forEach((item) => item.classList.remove("active"));
-      button.classList.add("active");
+      activateTab(button.dataset.view);
       renderPreview();
     });
   });
@@ -446,6 +509,334 @@ function loadPreset(key) {
 
   state.selectedCategories = new Set(preset.coreCategories);
   renderCategories();
+}
+
+function loadSavedState() {
+  const savedWorkbooks = readJsonStorage(STORAGE_KEY, []);
+  state.savedWorkbooks = Array.isArray(savedWorkbooks) ? savedWorkbooks.map(sanitizeWorkbookSnapshot).filter(Boolean).sort(sortByUpdatedAt) : [];
+  state.backendUrl = normalizeBackendUrl(localStorageGet(BACKEND_URL_KEY) || "");
+  state.ownerId = localStorageGet(OWNER_ID_KEY) || createId("owner");
+  localStorageSet(OWNER_ID_KEY, state.ownerId);
+}
+
+function readJsonStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function localStorageGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return "";
+  }
+}
+
+function localStorageSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function persistSavedWorkbooks() {
+  const ok = localStorageSet(STORAGE_KEY, JSON.stringify(state.savedWorkbooks));
+  if (!ok) {
+    setStorageStatus("Could not save locally. Export JSON keeps a copy.");
+  }
+  return ok;
+}
+
+function persistBackendSettings() {
+  localStorageSet(BACKEND_URL_KEY, state.backendUrl);
+}
+
+function renderStorageUi() {
+  if (elements.backendUrl) {
+    elements.backendUrl.value = state.backendUrl;
+  }
+  if (!elements.savedWorkbooks) return;
+  const options = [
+    '<option value="">Current draft</option>',
+    ...state.savedWorkbooks.map((workbook) => {
+      const date = workbook.updatedAt ? ` - ${formatShortDate(workbook.updatedAt)}` : "";
+      return `<option value="${escapeAttr(workbook.id)}">${escapeHtml(workbook.name || "Untitled workbook")}${escapeHtml(date)}</option>`;
+    }),
+  ];
+  elements.savedWorkbooks.innerHTML = options.join("");
+  elements.savedWorkbooks.value = state.activeWorkbookId || "";
+  setStorageStatus(
+    state.savedWorkbooks.length
+      ? `${state.savedWorkbooks.length} saved workbook${state.savedWorkbooks.length === 1 ? "" : "s"} on this device.`
+      : "No saved workbooks yet."
+  );
+}
+
+function saveWorkbook(options = {}) {
+  selectCustomCategoriesFromInput();
+  renderCategories();
+  generateAndRender();
+  const snapshot = buildWorkbookSnapshot();
+  const existingIndex = state.savedWorkbooks.findIndex((workbook) => workbook.id === snapshot.id);
+  if (existingIndex >= 0) {
+    state.savedWorkbooks.splice(existingIndex, 1, snapshot);
+  } else {
+    state.savedWorkbooks.unshift(snapshot);
+  }
+  state.savedWorkbooks.sort(sortByUpdatedAt);
+  state.activeWorkbookId = snapshot.id;
+  persistSavedWorkbooks();
+  renderStorageUi();
+  if (!options.quiet) {
+    setActionStatus(`${snapshot.name} saved.`);
+    setStorageStatus(`${snapshot.name} saved on this device.`);
+  }
+  return snapshot;
+}
+
+function buildWorkbookSnapshot() {
+  const profile = readProfile();
+  const now = new Date().toISOString();
+  const previous = state.savedWorkbooks.find((workbook) => workbook.id === state.activeWorkbookId);
+  const name = profile.businessName || profile.businessNiche || "Untitled workbook";
+  return {
+    schemaVersion: 1,
+    appName: APP_NAME,
+    appVersion: APP_VERSION,
+    id: state.activeWorkbookId || createId("workbook"),
+    name,
+    createdAt: previous?.createdAt || now,
+    updatedAt: now,
+    profile,
+    selectedCategories: Array.from(state.selectedCategories),
+    importedLeads: state.importedLeads,
+    activeView: state.activeView,
+  };
+}
+
+function loadSavedWorkbook(id, options = {}) {
+  if (!id) {
+    if (!options.quiet) setStorageStatus("Choose a saved workbook first.");
+    return;
+  }
+  const snapshot = state.savedWorkbooks.find((workbook) => workbook.id === id);
+  if (!snapshot) {
+    if (!options.quiet) setStorageStatus("That workbook is not saved on this device.");
+    return;
+  }
+  applyWorkbookSnapshot(snapshot);
+  renderStorageUi();
+  if (!options.quiet) {
+    setActionStatus(`${snapshot.name} opened.`);
+    setStorageStatus(`${snapshot.name} opened.`);
+  }
+}
+
+function applyWorkbookSnapshot(snapshot) {
+  const profile = snapshot.profile || {};
+  const presetKey = PRESETS[profile.presetKey] ? profile.presetKey : PRESETS[profile.taxonomyKey] ? profile.taxonomyKey : "custom";
+  elements.preset.value = presetKey;
+  elements.fields.businessNiche.value = profile.businessNiche || "";
+  elements.fields.businessName.value = profile.businessName || "";
+  elements.fields.website.value = profile.website || "";
+  elements.fields.markets.value = Array.isArray(profile.markets) ? profile.markets.join(", ") : "";
+  elements.fields.coreOffer.value = profile.coreOffer || "";
+  elements.fields.averageValue.value = Number(profile.averageValue || 0);
+  elements.fields.referralReward.value = Number(profile.referralReward || 0);
+  elements.fields.idealCustomer.value = profile.idealCustomer || "";
+  elements.fields.customVerticals.value = profile.customVerticals || "";
+  elements.fields.tone.value = profile.tone || "warm";
+
+  const goals = Array.isArray(profile.goals) ? profile.goals : [];
+  document.querySelectorAll("input[name='goals']").forEach((input) => {
+    input.checked = goals.includes(input.value);
+  });
+
+  state.activeWorkbookId = snapshot.id;
+  state.importedLeads = Array.isArray(snapshot.importedLeads) ? snapshot.importedLeads : [];
+  state.selectedCategories = new Set(Array.isArray(snapshot.selectedCategories) ? snapshot.selectedCategories : getPreset(presetKey).coreCategories);
+  state.activeView = snapshot.activeView || "leads";
+  activateTab(state.activeView);
+  renderCategories();
+  generateAndRender();
+}
+
+function deleteSavedWorkbook(id) {
+  if (!id) {
+    setStorageStatus("Choose a saved workbook to delete.");
+    return;
+  }
+  const snapshot = state.savedWorkbooks.find((workbook) => workbook.id === id);
+  state.savedWorkbooks = state.savedWorkbooks.filter((workbook) => workbook.id !== id);
+  if (state.activeWorkbookId === id) {
+    state.activeWorkbookId = "";
+  }
+  persistSavedWorkbooks();
+  renderStorageUi();
+  setActionStatus(snapshot ? `${snapshot.name} deleted from this device.` : "Workbook deleted from this device.");
+}
+
+function exportWorkbookJson() {
+  const current = buildWorkbookSnapshot();
+  const workbooks = mergeWorkbookSnapshots([...state.savedWorkbooks, current]);
+  const payload = {
+    appName: APP_NAME,
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    workbooks,
+  };
+  const filename = `${slugify(current.name || "find-rats")}-find-rats.json`;
+  downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), filename);
+  setStorageStatus(`Exported ${workbooks.length} workbook${workbooks.length === 1 ? "" : "s"}.`);
+}
+
+function importWorkbookJson(file) {
+  if (!file) {
+    setStorageStatus("Choose a JSON file first.");
+    return;
+  }
+  const reader = new FileReader();
+  reader.addEventListener("load", () => {
+    try {
+      const payload = JSON.parse(String(reader.result || "{}"));
+      const imported = normalizeWorkbookImport(payload);
+      if (!imported.length) {
+        throw new Error("No Find Rats workbooks found in that file.");
+      }
+      state.savedWorkbooks = mergeWorkbookSnapshots([...state.savedWorkbooks, ...imported]);
+      persistSavedWorkbooks();
+      applyWorkbookSnapshot(imported[0]);
+      renderStorageUi();
+      setActionStatus(`${imported[0].name} imported.`);
+      setStorageStatus(`Imported ${imported.length} workbook${imported.length === 1 ? "" : "s"}.`);
+    } catch (error) {
+      setStorageStatus(error.message || "Could not import that JSON file.");
+    }
+  });
+  reader.readAsText(file);
+}
+
+function normalizeWorkbookImport(payload) {
+  const candidates = Array.isArray(payload) ? payload : Array.isArray(payload.workbooks) ? payload.workbooks : [payload];
+  return candidates.map(sanitizeWorkbookSnapshot).filter(Boolean);
+}
+
+function sanitizeWorkbookSnapshot(value) {
+  if (!value || typeof value !== "object") return null;
+  const profile = value.profile && typeof value.profile === "object" ? value.profile : null;
+  if (!profile) return null;
+  const now = new Date().toISOString();
+  const id = String(value.id || createId("workbook"));
+  return {
+    schemaVersion: 1,
+    appName: APP_NAME,
+    appVersion: String(value.appVersion || APP_VERSION),
+    id,
+    name: String(value.name || profile.businessName || profile.businessNiche || "Untitled workbook").slice(0, 90),
+    createdAt: String(value.createdAt || value.updatedAt || now),
+    updatedAt: String(value.updatedAt || now),
+    profile: {
+      presetKey: String(profile.presetKey || "custom"),
+      taxonomyKey: String(profile.taxonomyKey || "custom"),
+      businessNiche: String(profile.businessNiche || ""),
+      businessName: String(profile.businessName || ""),
+      website: String(profile.website || ""),
+      markets: Array.isArray(profile.markets) ? profile.markets.map(String).slice(0, 8) : parseMarkets(String(profile.markets || "")),
+      coreOffer: String(profile.coreOffer || ""),
+      averageValue: Number(profile.averageValue || 0),
+      referralReward: Number(profile.referralReward || 0),
+      idealCustomer: String(profile.idealCustomer || ""),
+      customVerticals: String(profile.customVerticals || ""),
+      tone: String(profile.tone || "warm"),
+      goals: Array.isArray(profile.goals) ? profile.goals.map(String) : [],
+    },
+    selectedCategories: Array.isArray(value.selectedCategories) ? value.selectedCategories.map(String).slice(0, 64) : [],
+    importedLeads: Array.isArray(value.importedLeads) ? value.importedLeads.slice(0, 1000) : [],
+    activeView: ["overview", "leads", "plan", "templates", "tools"].includes(value.activeView) ? value.activeView : "leads",
+  };
+}
+
+function mergeWorkbookSnapshots(workbooks) {
+  const byId = new Map();
+  workbooks.map(sanitizeWorkbookSnapshot).filter(Boolean).forEach((workbook) => {
+    const existing = byId.get(workbook.id);
+    if (!existing || new Date(workbook.updatedAt).getTime() >= new Date(existing.updatedAt).getTime()) {
+      byId.set(workbook.id, workbook);
+    }
+  });
+  return Array.from(byId.values()).sort(sortByUpdatedAt).slice(0, 50);
+}
+
+function sortByUpdatedAt(a, b) {
+  return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+}
+
+async function syncWorkbookToBackend(snapshot, options = {}) {
+  if (!state.backendUrl) {
+    if (!options.quiet) setStorageStatus("Saved on this device. Add a backup URL to sync online.");
+    return;
+  }
+  try {
+    const response = await fetch(`${state.backendUrl}/api/workbooks`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-find-rats-owner": state.ownerId,
+      },
+      body: JSON.stringify({
+        id: snapshot.id,
+        name: snapshot.name,
+        payload: snapshot,
+      }),
+    });
+    if (!response.ok) {
+      throw new Error(`Backup returned ${response.status}.`);
+    }
+    const remoteWorkbooks = await fetchBackendWorkbooks();
+    if (remoteWorkbooks.length) {
+      state.savedWorkbooks = mergeWorkbookSnapshots([...state.savedWorkbooks, ...remoteWorkbooks]);
+      persistSavedWorkbooks();
+      renderStorageUi();
+    }
+    setStorageStatus(`${snapshot.name} synced to backup.`);
+  } catch (error) {
+    setStorageStatus(`Could not sync backup. ${error.message || "Check the URL."}`);
+  }
+}
+
+async function fetchBackendWorkbooks() {
+  if (!state.backendUrl) return [];
+  const response = await fetch(`${state.backendUrl}/api/workbooks`, {
+    headers: {
+      "x-find-rats-owner": state.ownerId,
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`Backup returned ${response.status}.`);
+  }
+  const data = await response.json();
+  return normalizeWorkbookImport(data);
+}
+
+function normalizeBackendUrl(value) {
+  return String(value || "").trim().replace(/\/+$/g, "");
+}
+
+function createId(prefix) {
+  const random = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return `${prefix}_${random}`;
+}
+
+function formatShortDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 function readProfile() {
@@ -983,7 +1374,7 @@ function buildWorkbookSheets(profile, categories, leads, waves, templates, scrip
     {
       name: "Start Here",
       rows: [
-        ["Lead GTM Generator", ""],
+        [APP_NAME, ""],
         ["Business", profile.businessName],
         ["Markets", profile.markets.join(", ")],
         ["Generated", generatedAt],
@@ -1158,6 +1549,13 @@ function renderPreview() {
     renderLeads();
   }
   resetSheetScroll();
+}
+
+function activateTab(view) {
+  state.activeView = ["overview", "leads", "plan", "templates", "tools"].includes(view) ? view : "leads";
+  document.querySelectorAll(".tab-button").forEach((button) => {
+    button.classList.toggle("active", button.dataset.view === state.activeView);
+  });
 }
 
 function resetSheetScroll() {
@@ -1423,9 +1821,9 @@ function corePropsXml() {
   const now = new Date().toISOString();
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <dc:title>Lead GTM Generator Workbook</dc:title>
-  <dc:creator>Lead GTM Generator</dc:creator>
-  <cp:lastModifiedBy>Lead GTM Generator</cp:lastModifiedBy>
+  <dc:title>${APP_NAME} Workbook</dc:title>
+  <dc:creator>${APP_NAME}</dc:creator>
+  <cp:lastModifiedBy>${APP_NAME}</cp:lastModifiedBy>
   <dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created>
   <dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified>
 </cp:coreProperties>`;
@@ -1434,7 +1832,7 @@ function corePropsXml() {
 function appPropsXml(sheets) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
-  <Application>Lead GTM Generator</Application>
+  <Application>${APP_NAME}</Application>
   <HeadingPairs><vt:vector size="2" baseType="variant"><vt:variant><vt:lpstr>Worksheets</vt:lpstr></vt:variant><vt:variant><vt:i4>${sheets.length}</vt:i4></vt:variant></vt:vector></HeadingPairs>
   <TitlesOfParts><vt:vector size="${sheets.length}" baseType="lpstr">${sheets.map((sheet) => `<vt:lpstr>${xmlEscape(sheet.name)}</vt:lpstr>`).join("")}</vt:vector></TitlesOfParts>
 </Properties>`;
@@ -1680,7 +2078,7 @@ function xmlEscape(value) {
     .replace(/'/g, "&apos;");
 }
 
-globalThis.leadGtmCore = {
+globalThis.findRatsCore = {
   version: APP_VERSION,
   presets: PRESETS,
   taxonomies: CATEGORY_TAXONOMIES,
@@ -1700,8 +2098,10 @@ globalThis.leadGtmCore = {
   parseMarkets,
 };
 
+globalThis.leadGtmCore = globalThis.findRatsCore;
+
 if (typeof window !== "undefined") {
-  window.leadGtmApp = {
+  window.findRatsApp = {
     version: APP_VERSION,
     getSnapshot() {
       return {
@@ -1710,6 +2110,7 @@ if (typeof window !== "undefined") {
         leads: state.workbook?.leads ?? [],
         waves: state.workbook?.waves ?? [],
         sheets: state.workbook?.sheets.map((sheet) => ({ name: sheet.name, rowCount: sheet.rows.length })) ?? [],
+        savedWorkbooks: state.savedWorkbooks.map((workbook) => ({ id: workbook.id, name: workbook.name, updatedAt: workbook.updatedAt })),
       };
     },
     createWorkbookBlob() {
@@ -1719,6 +2120,7 @@ if (typeof window !== "undefined") {
       return createXlsx(state.workbook.sheets);
     },
   };
+  window.leadGtmApp = window.findRatsApp;
 }
 
 if (typeof document !== "undefined") {

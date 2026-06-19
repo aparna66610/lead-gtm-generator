@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Find Rats cat icon">
+  <rect width="64" height="64" rx="18" fill="#dbeeff"/>
+  <path d="M15 30 18 14l12 10h4l12-10 3 16c4 4 6 8 6 13 0 10-9 17-23 17S9 53 9 43c0-5 2-9 6-13Z" fill="#111318"/>
+  <path d="M21 28 20 19l7 7Z" fill="#8bd6ff"/>
+  <path d="M43 28 44 19l-7 7Z" fill="#8bd6ff"/>
+  <circle cx="24" cy="40" r="3" fill="#ffffff"/>
+  <circle cx="40" cy="40" r="3" fill="#ffffff"/>
+  <path d="M29 46h6l-3 4Z" fill="#ff7a9c"/>
+  <path d="M18 46h9M37 46h9M17 51h10M37 51h10" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  <path d="M32 50v4" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+</svg>
