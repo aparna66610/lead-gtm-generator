@@ -12,201 +12,114 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <main class="clay-shell">
-      <aside class="clay-sidebar" aria-label="Workspace navigation">
-        <div class="brand-lockup">
+    <main class="app-shell">
+      <aside class="app-sidebar" aria-label="Workspace navigation">
+        <a class="brand-lockup nav-item active" href="#generator" data-section="generator" data-nav-view="leads" data-close-tools="true">
           <span class="brand-mark" aria-hidden="true"><img src="./assets/cat-icon.svg" alt="" /></span>
           <span class="brand-word">Find Rats</span>
-        </div>
+        </a>
 
         <nav class="side-nav" aria-label="Primary">
-          <button class="nav-item" type="button" data-nav-view="overview"><span>⌂</span>Home</button>
-          <button class="nav-item active" type="button" data-nav-view="leads" data-open-tools="true"><span>☷</span>Find rats</button>
-          <button class="nav-item" type="button" data-nav-view="overview" data-open-tools="true" data-focus-target="savedWorkbooks"><span>▦</span>Workbooks</button>
+          <a class="nav-item active" href="#generator" data-section="generator" data-nav-view="leads" data-close-tools="true"><span>⌂</span>Home</a>
+          <a class="nav-item" href="#sandbox" data-section="sandbox" data-status="Sandbox mode keeps generated rows synthetic until you paste real leads."><span>▰</span>Sandbox</a>
+          <a class="nav-item" href="#signals" data-section="signals" data-nav-view="plan"><span>♞</span>Signals</a>
+          <a class="nav-item" href="#campaigns" data-section="campaigns" data-nav-view="templates"><span>▱</span>Campaigns</a>
+          <a class="nav-item" href="#functions" data-section="functions" data-nav-view="tools"><span>⚙</span>Functions</a>
+          <a class="nav-item" href="#exports" data-section="exports" data-nav-view="tools"><span>⇩</span>Exports</a>
+          <a class="nav-item" href="#settings" data-section="settings" data-status="Settings opened. Add optional AI keys or backup sync here." data-open-tools="true"><span>⚙</span>Settings</a>
         </nav>
-
-        <div class="nav-section">
-          <p>Orchestration</p>
-          <button class="nav-item" type="button" data-nav-view="plan"><span>♞</span>Signals</button>
-          <button class="nav-item muted" type="button" data-status="Ads are not part of this free workbook MVP."><span>◎</span>Ads <b>Upgrade</b></button>
-          <button class="nav-item" type="button" data-nav-view="templates"><span>▱</span>Campaigns</button>
-          <button class="nav-item" type="button" data-nav-view="tools" data-open-tools="true"><span>⚙</span>Functions</button>
-          <button class="nav-item" type="button" data-status="Optional backend sync is available through the Backup URL field."><span>▣</span>MCP <b>Beta</b></button>
-        </div>
-
-        <div class="sidebar-bottom">
-          <button class="nav-item" type="button" data-nav-view="tools"><span>⇩</span>Exports</button>
-          <button class="nav-item" type="button" data-open-tools="true"><span>⚙</span>Settings</button>
-        </div>
       </aside>
 
-      <section class="workbook-shell" aria-live="polite">
-        <header class="workbook-topbar">
-          <div class="breadcrumbs">
-            <span class="folder-icon">□</span>
-            <span>Home</span>
-            <span>/</span>
-            <span>Find Rats Workbook</span>
-            <span>/</span>
-            <strong id="workbook-name">Lead Research List</strong>
+      <section class="workbook-shell">
+        <header class="app-topbar">
+          <div>
+            <p class="eyebrow">Free workbook generator</p>
+            <h1 id="workbook-name">Lead Research List</h1>
           </div>
           <div class="top-actions">
             <button class="secondary-action compact js-save-workbook" type="button">Save</button>
             <button id="download-workbook" class="primary-action compact" type="button">Download XLSX</button>
+            <button id="toggle-tools" class="secondary-action compact" type="button" aria-expanded="true" aria-controls="generator-tools">Tools ⇠</button>
           </div>
         </header>
 
-        <section class="toolbar" aria-label="Workbook tools">
-          <button class="secondary-action compact" type="button">↻ Auto-run</button>
-          <div class="toolbar-pill">
-            <span id="metric-categories">0</span>
-            <small>verticals</small>
-          </div>
-          <div class="toolbar-pill">
-            <span id="metric-leads">0</span>
-            <small>rows</small>
-          </div>
-          <div class="toolbar-pill">
-            <span id="metric-waves">0</span>
-            <small>waves</small>
-          </div>
-          <div class="toolbar-pill">
-            <span id="metric-sheets">0</span>
-            <small>sheets</small>
-          </div>
-          <button class="icon-button" type="button" aria-label="Filter">⌁</button>
-          <button class="icon-button" type="button" aria-label="Sort">⇅</button>
-          <button class="icon-button" type="button" aria-label="Search">⌕</button>
-          <span class="toolbar-spacer"></span>
-          <button class="secondary-action compact sandbox" type="button">▰ Sandbox Mode</button>
-          <button class="secondary-action compact" type="button" data-nav-view="overview">Workbook</button>
-          <button id="toggle-tools" class="primary-action compact" type="button" aria-expanded="true" aria-controls="generator-tools">Tools ⇠</button>
+        <section class="metrics-strip" aria-label="Workbook metrics">
+          <span><b id="metric-categories">0</b> verticals</span>
+          <span><b id="metric-leads">0</b> rows</span>
+          <span><b id="metric-waves">0</b> waves</span>
+          <span><b id="metric-sheets">0</b> sheets</span>
         </section>
 
-        <section class="workbook-grid">
-          <section class="sheet-panel">
-            <div id="preview-content" class="sheet-content"></div>
-            <div class="add-row">
-              <button class="secondary-action compact" type="button">＋ Add</button>
-              <input type="number" value="10" min="1" aria-label="Rows to add" />
-              <span>more rows at the bottom</span>
-            </div>
-          </section>
-
-          <aside id="generator-tools" class="tools-panel" aria-label="Generator tools">
-            <div class="tools-heading">
-              <h2>Tools</h2>
-              <button id="collapse-tools" class="icon-button" type="button" aria-label="Collapse tools">▱</button>
-            </div>
-            <label class="tool-search">
-              <span>⌕</span>
-              <input type="search" placeholder="Search" aria-label="Search tools" />
-            </label>
-            <div class="tool-tabs" aria-label="Tool groups">
-              <button type="button" data-tool-target="leadPaste">⇩<span>Import</span></button>
-              <button type="button" data-nav-view="plan">♞<span>Signals</span></button>
-              <button class="active" type="button" data-tool-target="businessNiche">ϟ<span>Enrich</span></button>
-              <button type="button" data-nav-view="tools">▣<span>Functions</span></button>
-              <button type="button" data-nav-view="tools">↗<span>Export</span></button>
-            </div>
-
-            <form id="generator-form" class="form-stack">
-              <div class="tool-card">
-                <p class="eyebrow">Find rats</p>
-                <h3>Workbook setup</h3>
-                <label>
-                  Business preset
-                  <select id="preset" name="preset">
-                    <option value="photo">Photography / videography</option>
-                    <option value="planner">Wedding / event planner</option>
-                    <option value="consulting">Boutique consulting agency</option>
-                    <option value="local-service">Local service business</option>
-                    <option value="event-vendor">Florist / beauty / event vendor</option>
-                    <option value="venue">Venue / event space</option>
-                    <option value="real-estate">Real estate / mortgage</option>
-                    <option value="wellness">Wellness / fitness studio</option>
-                    <option value="food">Restaurant / catering</option>
-                    <option value="nonprofit">Nonprofit / community org</option>
-                    <option value="custom">Custom business</option>
-                  </select>
-                </label>
-
-                <label>
-                  Business type / niche
-                  <input
-                    id="businessNiche"
-                    name="businessNiche"
-                    type="text"
-                    placeholder="e.g. newborn photographer, bookkeeping firm"
-                  />
-                </label>
-
-                <label>
-                  Business name
-                  <input id="businessName" name="businessName" type="text" autocomplete="organization" />
-                </label>
-
-                <label>
-                  Markets
-                  <input id="markets" name="markets" type="text" />
-                  <span class="help-text">Separate multiple markets with commas.</span>
-                </label>
-
-                <label>
-                  Website
-                  <input id="website" name="website" type="url" autocomplete="url" />
-                </label>
-              </div>
-
-              <section class="tool-card storage-card" aria-label="Saved workbooks">
-                <div class="panel-heading compact-heading">
+        <section class="app-content">
+          <div class="main-column">
+            <section id="generator" class="section-panel">
+              <form id="generator-form" class="generator-form">
+                <div class="section-heading">
                   <div>
-                    <p class="eyebrow">Workbooks</p>
-                    <h3>Saved workbooks</h3>
+                    <p class="eyebrow">Home</p>
+                    <h2>Build your lead workbook</h2>
                   </div>
-                  <button class="text-button js-save-workbook" type="button">Save current</button>
+                  <button class="primary-action compact" type="submit">Generate workbook</button>
                 </div>
 
-                <label>
-                  Open workbook
-                  <select id="savedWorkbooks" name="savedWorkbooks">
-                    <option value="">Current draft</option>
-                  </select>
-                </label>
+                <div class="form-grid">
+                  <label>
+                    Business preset
+                    <select id="preset" name="preset">
+                      <option value="photo">Photography / videography</option>
+                      <option value="planner">Wedding / event planner</option>
+                      <option value="consulting">Boutique consulting agency</option>
+                      <option value="local-service">Local service business</option>
+                      <option value="event-vendor">Florist / beauty / event vendor</option>
+                      <option value="venue">Venue / event space</option>
+                      <option value="real-estate">Real estate / mortgage</option>
+                      <option value="wellness">Wellness / fitness studio</option>
+                      <option value="food">Restaurant / catering</option>
+                      <option value="nonprofit">Nonprofit / community org</option>
+                      <option value="custom">Custom business</option>
+                    </select>
+                  </label>
 
-                <div class="button-row">
-                  <button id="load-workbook" class="secondary-action compact" type="button">Open</button>
-                  <button id="delete-workbook" class="text-button danger" type="button">Delete</button>
+                  <label>
+                    Business type / niche
+                    <input id="businessNiche" name="businessNiche" type="text" placeholder="e.g. newborn photographer, bookkeeping firm" />
+                  </label>
+
+                  <label>
+                    Business name
+                    <input id="businessName" name="businessName" type="text" autocomplete="organization" />
+                  </label>
+
+                  <label>
+                    Markets
+                    <input id="markets" name="markets" type="text" />
+                    <span class="help-text">Separate multiple markets with commas.</span>
+                  </label>
+
+                  <label>
+                    Website
+                    <input id="website" name="website" type="url" autocomplete="url" />
+                  </label>
+
+                  <label>
+                    Outreach tone
+                    <select id="tone" name="tone">
+                      <option value="polished">Polished</option>
+                      <option value="warm">Warm</option>
+                      <option value="direct">Direct</option>
+                      <option value="community-first">Community-first</option>
+                      <option value="luxury">Luxury</option>
+                      <option value="casual">Casual</option>
+                    </select>
+                  </label>
                 </div>
 
-                <div class="button-row">
-                  <button id="export-json" class="secondary-action compact" type="button">Export JSON</button>
-                  <button id="import-json" class="secondary-action compact" type="button">Import JSON</button>
-                  <input id="import-json-file" type="file" accept=".json,application/json" hidden />
-                </div>
-
-                <label>
-                  Backup URL
-                  <input id="backendUrl" name="backendUrl" type="url" placeholder="https://your-worker.workers.dev" />
-                </label>
-
-                <div class="button-row">
-                  <button id="save-backend-url" class="secondary-action compact" type="button">Save URL</button>
-                  <button id="sync-backend" class="primary-action compact" type="button">Sync</button>
-                </div>
-
-                <p id="storage-status" class="status-line">Saved on this device.</p>
-              </section>
-
-              <div class="tool-card">
-                <p class="eyebrow">AI inputs</p>
-                <h3>Offer + targeting</h3>
                 <label>
                   Core offer
                   <textarea id="coreOffer" name="coreOffer" rows="3"></textarea>
                 </label>
 
-                <div class="two-col">
+                <div class="form-grid compact-grid">
                   <label>
                     Avg value
                     <input id="averageValue" name="averageValue" type="number" min="0" step="500" />
@@ -223,97 +136,218 @@
                   <textarea id="idealCustomer" name="idealCustomer" rows="3"></textarea>
                 </label>
 
-                <label>
-                  Outreach tone
-                  <select id="tone" name="tone">
-                    <option value="polished">Polished</option>
-                    <option value="warm">Warm</option>
-                    <option value="direct">Direct</option>
-                    <option value="community-first">Community-first</option>
-                    <option value="luxury">Luxury</option>
-                    <option value="casual">Casual</option>
-                  </select>
-                </label>
-              </div>
-
-              <div class="tool-card">
-                <div class="panel-heading compact-heading">
-                  <div>
-                    <p class="eyebrow">Columns</p>
-                    <h3>Lead verticals</h3>
+                <div class="form-card">
+                  <div class="panel-heading">
+                    <div>
+                      <p class="eyebrow">Verticals</p>
+                      <h3>Choose lead categories</h3>
+                    </div>
+                    <button id="select-core" type="button" class="text-button">Core only</button>
                   </div>
-                  <button id="select-core" type="button" class="text-button">Core only</button>
+                  <label>
+                    Add your own verticals
+                    <textarea id="customVerticals" name="customVerticals" rows="3" placeholder="Churches, boutique hotels, corporate HR teams"></textarea>
+                  </label>
+                  <div id="category-list" class="category-list"></div>
                 </div>
-                <label>
-                  Add your own verticals
+
+                <fieldset class="form-card">
+                  <legend>Growth goals</legend>
+                  <div class="check-grid">
+                    <label class="check-row">
+                      <input type="checkbox" name="goals" value="referral partners" checked />
+                      Referral partners
+                    </label>
+                    <label class="check-row">
+                      <input type="checkbox" name="goals" value="retainers" checked />
+                      B2B retainers
+                    </label>
+                    <label class="check-row">
+                      <input type="checkbox" name="goals" value="press" checked />
+                      Press and credibility
+                    </label>
+                    <label class="check-row">
+                      <input type="checkbox" name="goals" value="direct customers" />
+                      Direct customers
+                    </label>
+                  </div>
+                </fieldset>
+
+                <section class="form-card" aria-label="Paste lead rows">
+                  <div class="panel-heading">
+                    <div>
+                      <p class="eyebrow">Optional import</p>
+                      <h3>Paste researched leads</h3>
+                    </div>
+                    <div class="button-row">
+                      <button id="import-leads" class="secondary-action compact" type="button">Import rows</button>
+                      <button id="clear-imports" class="text-button" type="button">Clear</button>
+                    </div>
+                  </div>
                   <textarea
-                    id="customVerticals"
-                    name="customVerticals"
-                    rows="3"
-                    placeholder="Churches, boutique hotels, corporate HR teams"
+                    id="leadPaste"
+                    name="leadPaste"
+                    rows="6"
+                    placeholder="Business,Market,Category,Contact Name,Email,Instagram,Website,Source URL&#10;Example Venue,Los Angeles,Venues,Events Team,events@example.com,@examplevenue,example.com,https://example.com/contact"
                   ></textarea>
-                </label>
-                <div id="category-list" class="category-list"></div>
-              </div>
+                  <p id="import-status" class="status-line">No imported rows yet.</p>
+                </section>
 
-              <fieldset class="tool-card">
-                <legend>Growth goals</legend>
-                <label class="check-row">
-                  <input type="checkbox" name="goals" value="referral partners" checked />
-                  Referral partners
-                </label>
-                <label class="check-row">
-                  <input type="checkbox" name="goals" value="retainers" checked />
-                  B2B retainers
-                </label>
-                <label class="check-row">
-                  <input type="checkbox" name="goals" value="press" checked />
-                  Press and credibility
-                </label>
-                <label class="check-row">
-                  <input type="checkbox" name="goals" value="direct customers" />
-                  Direct customers
-                </label>
-              </fieldset>
-
-              <section class="tool-card import-box" aria-label="Paste lead rows">
-                <p class="eyebrow">Optional import</p>
-                <h3>Paste researched leads</h3>
-                <textarea
-                  id="leadPaste"
-                  name="leadPaste"
-                  rows="6"
-                  placeholder="Business,Market,Category,Contact Name,Email,Instagram,Website,Source URL&#10;Example Venue,Los Angeles,Venues,Events Team,events@example.com,@examplevenue,example.com,https://example.com/contact"
-                ></textarea>
-                <div class="button-row">
-                  <button id="import-leads" class="secondary-action compact" type="button">Import rows</button>
-                  <button id="clear-imports" class="text-button" type="button">Clear</button>
+                <div class="button-row sticky-actions">
+                  <button class="primary-action compact" type="submit">Generate workbook</button>
+                  <button id="generate-ai" class="secondary-action compact" type="button">Generate with AI</button>
+                  <p id="action-status" class="status-line action-status">Ready to generate.</p>
                 </div>
-                <p id="import-status" class="status-line">No imported rows yet.</p>
-              </section>
+              </form>
+            </section>
 
-              <div class="button-row sticky-actions">
-                <button class="primary-action compact" type="submit">Generate GTM</button>
-                <p id="action-status" class="status-line action-status">Ready to generate.</p>
+            <section id="sandbox" class="section-panel mini-section">
+              <div>
+                <p class="eyebrow">Sandbox</p>
+                <h2>Safe synthetic planning</h2>
+                <p>Generated rows are research targets, not verified contacts. Paste real leads only when you have permission-safe source data.</p>
               </div>
-            </form>
+              <button class="secondary-action compact" type="button" data-status="Sandbox mode is on. New rows stay synthetic until you import lead data.">Run sandbox check</button>
+            </section>
+
+            <section id="signals" class="section-panel mini-section">
+              <div>
+                <p class="eyebrow">Signals</p>
+                <h2>Prioritize warm reasons to reach out</h2>
+                <p>Use market, category, partner type, and referral potential as the first version of lead scoring.</p>
+              </div>
+              <button class="secondary-action compact" type="button" data-nav-view="plan">View waves</button>
+            </section>
+
+            <section id="campaigns" class="section-panel mini-section">
+              <div>
+                <p class="eyebrow">Campaigns</p>
+                <h2>Email, DM, and referral scripts</h2>
+                <p>Templates are generated from the offer, tone, and selected verticals.</p>
+              </div>
+              <button class="secondary-action compact" type="button" data-nav-view="templates">View templates</button>
+            </section>
+
+            <section id="functions" class="section-panel mini-section">
+              <div>
+                <p class="eyebrow">Functions</p>
+                <h2>Workbook actions</h2>
+                <p>Save a workbook, export Excel, import leads, or add an optional AI pass.</p>
+              </div>
+              <button class="secondary-action compact" type="button" data-nav-view="tools">View tools</button>
+            </section>
+
+            <section id="exports" class="section-panel mini-section">
+              <div>
+                <p class="eyebrow">Exports</p>
+                <h2>Download and backup</h2>
+                <p>Export the Excel workbook or save a JSON backup for later.</p>
+              </div>
+              <div class="button-row">
+                <button id="export-json" class="secondary-action compact" type="button">Export JSON</button>
+                <button id="import-json" class="secondary-action compact" type="button">Import JSON</button>
+                <input id="import-json-file" type="file" accept=".json,application/json" hidden />
+              </div>
+            </section>
+          </div>
+
+          <aside id="generator-tools" class="tools-panel" aria-label="Tools and settings">
+            <div class="tools-heading">
+              <h2>Tools</h2>
+              <button id="collapse-tools" class="icon-button" type="button" aria-label="Collapse tools">▱</button>
+            </div>
+            <label class="tool-search">
+              <span>⌕</span>
+              <input type="search" placeholder="Search tools" aria-label="Search tools" />
+            </label>
+            <div class="tool-tabs" aria-label="Tool groups">
+              <button class="active" type="button" data-tool-target="leadPaste">⇩<span>Import</span></button>
+              <button type="button" data-nav-view="plan">♞<span>Signals</span></button>
+              <button type="button" data-tool-target="businessNiche">ϟ<span>Enrich</span></button>
+              <button type="button" data-nav-view="tools">▣<span>Functions</span></button>
+              <button type="button" data-nav-view="tools">↗<span>Export</span></button>
+            </div>
+
+            <section id="settings" class="tool-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">AI settings</p>
+                  <h3>Bring your own key</h3>
+                </div>
+              </div>
+              <label>
+                Provider
+                <select id="aiProvider" name="aiProvider">
+                  <option value="none">Use built-in generator</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
+                </select>
+              </label>
+              <label>
+                OpenAI API key
+                <input id="openaiKey" name="openaiKey" type="password" autocomplete="off" placeholder="sk-..." />
+              </label>
+              <label>
+                OpenAI model
+                <input id="openaiModel" name="openaiModel" type="text" value="gpt-5-mini" />
+              </label>
+              <label>
+                Anthropic API key
+                <input id="anthropicKey" name="anthropicKey" type="password" autocomplete="off" placeholder="sk-ant-..." />
+              </label>
+              <label>
+                Anthropic model
+                <input id="anthropicModel" name="anthropicModel" type="text" value="claude-sonnet-4-5" />
+              </label>
+              <p class="status-line">Keys are stored only in this browser. For a public app, use a server proxy before sharing a key-backed feature.</p>
+              <div class="button-row">
+                <button id="save-ai-settings" class="secondary-action compact" type="button">Save keys</button>
+                <button id="clear-ai-settings" class="text-button danger" type="button">Clear keys</button>
+              </div>
+              <p id="ai-status" class="status-line">AI is optional. The built-in generator works without a key.</p>
+            </section>
+
+            <section class="tool-card storage-card" aria-label="Saved workbooks">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">Workbooks</p>
+                  <h3>Saved workbooks</h3>
+                </div>
+                <button class="text-button js-save-workbook" type="button">Save current</button>
+              </div>
+              <label>
+                Open workbook
+                <select id="savedWorkbooks" name="savedWorkbooks">
+                  <option value="">Current draft</option>
+                </select>
+              </label>
+              <div class="button-row">
+                <button id="load-workbook" class="secondary-action compact" type="button">Open</button>
+                <button id="delete-workbook" class="text-button danger" type="button">Delete</button>
+              </div>
+              <label>
+                Backup URL
+                <input id="backendUrl" name="backendUrl" type="url" placeholder="https://your-worker.workers.dev" />
+              </label>
+              <div class="button-row">
+                <button id="save-backend-url" class="secondary-action compact" type="button">Save URL</button>
+                <button id="sync-backend" class="primary-action compact" type="button">Sync</button>
+              </div>
+              <p id="storage-status" class="status-line">Saved on this device.</p>
+            </section>
           </aside>
         </section>
 
-        <footer class="workbook-footer">
+        <section class="preview-shell" aria-label="Generated workbook preview">
           <div class="tab-buttons" role="tablist" aria-label="Workbook tabs">
             <button class="tab-button" type="button" data-view="overview">Overview</button>
-            <button class="tab-button active" type="button" data-view="leads">▦ Lead Research List</button>
+            <button class="tab-button active" type="button" data-view="leads">Lead Research List</button>
             <button class="tab-button" type="button" data-view="plan">Outreach Waves</button>
             <button class="tab-button" type="button" data-view="templates">Email Templates</button>
             <button class="tab-button" type="button" data-view="tools">Free Tools</button>
-            <button class="secondary-action compact" type="button">＋ Add</button>
           </div>
-          <div class="run-status">
-            <span class="progress"><i></i></span>
-            <span>56% of workbook completed</span>
-          </div>
-        </footer>
+          <div id="preview-content" class="sheet-content"></div>
+        </section>
       </section>
     </main>
 
@@ -328,6 +362,6 @@
         });
       });
     </script>
-    <script src="./app.js?v=0.4.1"></script>
+    <script src="./app.js?v=0.5.0"></script>
   </body>
 </html>

@@ -1,10 +1,11 @@
 "use strict";
 
 const APP_NAME = "Find Rats";
-const APP_VERSION = "0.4.1";
+const APP_VERSION = "0.5.0";
 const STORAGE_KEY = "find-rats-workbooks-v1";
 const BACKEND_URL_KEY = "find-rats-backend-url-v1";
 const OWNER_ID_KEY = "find-rats-owner-id-v1";
+const AI_SETTINGS_KEY = "find-rats-ai-settings-v1";
 const CONFIDENCE_UNVERIFIED = "Unverified";
 const CAN_SPAM_FOOTER =
   "Compliance note: Before sending commercial email, verify the contact, use accurate sender details, include your business mailing address when required, and provide a clear opt-out path.";
@@ -310,6 +311,13 @@ let state = {
   activeWorkbookId: "",
   backendUrl: "",
   ownerId: "",
+  aiSettings: {
+    provider: "none",
+    openaiKey: "",
+    openaiModel: "gpt-5-mini",
+    anthropicKey: "",
+    anthropicModel: "claude-sonnet-4-5",
+  },
   workbook: null,
 };
 
@@ -342,6 +350,10 @@ function getElements() {
     saveBackendUrl: document.querySelector("#save-backend-url"),
     syncBackend: document.querySelector("#sync-backend"),
     storageStatus: document.querySelector("#storage-status"),
+    generateAi: document.querySelector("#generate-ai"),
+    saveAiSettings: document.querySelector("#save-ai-settings"),
+    clearAiSettings: document.querySelector("#clear-ai-settings"),
+    aiStatus: document.querySelector("#ai-status"),
     importButton: document.querySelector("#import-leads"),
     clearImports: document.querySelector("#clear-imports"),
     importStatus: document.querySelector("#import-status"),
@@ -364,6 +376,11 @@ function getElements() {
       customVerticals: document.querySelector("#customVerticals"),
       leadPaste: document.querySelector("#leadPaste"),
       tone: document.querySelector("#tone"),
+      aiProvider: document.querySelector("#aiProvider"),
+      openaiKey: document.querySelector("#openaiKey"),
+      openaiModel: document.querySelector("#openaiModel"),
+      anthropicKey: document.querySelector("#anthropicKey"),
+      anthropicModel: document.querySelector("#anthropicModel"),
     },
   };
 }
@@ -375,9 +392,11 @@ function category(name, segment, whyItMatters, bestApproach, defaultWave, leadQu
 function init() {
   elements = getElements();
   loadSavedState();
+  loadAiSettings();
   loadPreset("photo");
   bindEvents();
-  setToolsOpen(true);
+  setToolsOpen(false);
+  renderAiSettings();
   renderStorageUi();
   if (state.savedWorkbooks.length) {
     loadSavedWorkbook(state.savedWorkbooks[0].id, { quiet: true });
@@ -394,6 +413,9 @@ function bindEvents() {
       if (button.dataset.openTools === "true") {
         setToolsOpen(true);
       }
+      if (button.dataset.closeTools === "true") {
+        setToolsOpen(false);
+      }
       focusToolTarget(button.dataset.focusTarget);
       renderPreview();
     });
@@ -405,6 +427,9 @@ function bindEvents() {
       setActionStatus(button.dataset.status);
       if (button.dataset.openTools === "true") {
         setToolsOpen(true);
+      }
+      if (button.dataset.closeTools === "true") {
+        setToolsOpen(false);
       }
     });
   });
@@ -501,6 +526,18 @@ function bindEvents() {
     await syncWorkbookToBackend(snapshot);
   });
 
+  elements.saveAiSettings.addEventListener("click", () => {
+    saveAiSettings();
+  });
+
+  elements.clearAiSettings.addEventListener("click", () => {
+    clearAiSettings();
+  });
+
+  elements.generateAi.addEventListener("click", async () => {
+    await generateWithAi();
+  });
+
   elements.download.addEventListener("click", () => {
     try {
       if (!state.workbook) {
@@ -522,7 +559,7 @@ function bindEvents() {
     });
   });
 
-  Object.values(elements.fields).forEach((field) => {
+  Object.values(elements.fields).filter(Boolean).forEach((field) => {
     field.addEventListener("change", () => {
       if (field === elements.fields.customVerticals) {
         selectCustomCategoriesFromInput();
@@ -567,6 +604,227 @@ function loadSavedState() {
   state.backendUrl = normalizeBackendUrl(localStorageGet(BACKEND_URL_KEY) || "");
   state.ownerId = localStorageGet(OWNER_ID_KEY) || createId("owner");
   localStorageSet(OWNER_ID_KEY, state.ownerId);
+}
+
+function loadAiSettings() {
+  const saved = readJsonStorage(AI_SETTINGS_KEY, {});
+  state.aiSettings = {
+    ...state.aiSettings,
+    ...sanitizeAiSettings(saved),
+  };
+}
+
+function sanitizeAiSettings(value) {
+  if (!value || typeof value !== "object") return {};
+  const provider = ["none", "openai", "anthropic"].includes(value.provider) ? value.provider : "none";
+  return {
+    provider,
+    openaiKey: String(value.openaiKey || ""),
+    openaiModel: String(value.openaiModel || "gpt-5-mini"),
+    anthropicKey: String(value.anthropicKey || ""),
+    anthropicModel: String(value.anthropicModel || "claude-sonnet-4-5"),
+  };
+}
+
+function renderAiSettings() {
+  if (!elements?.fields?.aiProvider) return;
+  elements.fields.aiProvider.value = state.aiSettings.provider;
+  elements.fields.openaiKey.value = state.aiSettings.openaiKey;
+  elements.fields.openaiModel.value = state.aiSettings.openaiModel;
+  elements.fields.anthropicKey.value = state.aiSettings.anthropicKey;
+  elements.fields.anthropicModel.value = state.aiSettings.anthropicModel;
+  updateAiStatus();
+}
+
+function readAiSettingsFromForm() {
+  return sanitizeAiSettings({
+    provider: elements.fields.aiProvider.value,
+    openaiKey: elements.fields.openaiKey.value.trim(),
+    openaiModel: elements.fields.openaiModel.value.trim() || "gpt-5-mini",
+    anthropicKey: elements.fields.anthropicKey.value.trim(),
+    anthropicModel: elements.fields.anthropicModel.value.trim() || "claude-sonnet-4-5",
+  });
+}
+
+function saveAiSettings() {
+  state.aiSettings = {
+    ...state.aiSettings,
+    ...readAiSettingsFromForm(),
+  };
+  localStorageSet(AI_SETTINGS_KEY, JSON.stringify(state.aiSettings));
+  updateAiStatus("AI settings saved on this device.");
+}
+
+function clearAiSettings() {
+  state.aiSettings = {
+    provider: "none",
+    openaiKey: "",
+    openaiModel: "gpt-5-mini",
+    anthropicKey: "",
+    anthropicModel: "claude-sonnet-4-5",
+  };
+  localStorageSet(AI_SETTINGS_KEY, JSON.stringify(state.aiSettings));
+  renderAiSettings();
+  updateAiStatus("AI keys cleared.");
+}
+
+function updateAiStatus(message) {
+  if (!elements?.aiStatus) return;
+  if (message) {
+    elements.aiStatus.textContent = message;
+    return;
+  }
+  const provider = state.aiSettings.provider;
+  if (provider === "openai" && state.aiSettings.openaiKey) {
+    elements.aiStatus.textContent = `OpenAI ready with ${state.aiSettings.openaiModel}.`;
+  } else if (provider === "anthropic" && state.aiSettings.anthropicKey) {
+    elements.aiStatus.textContent = `Anthropic ready with ${state.aiSettings.anthropicModel}.`;
+  } else {
+    elements.aiStatus.textContent = "AI is optional. The built-in generator works without a key.";
+  }
+}
+
+async function generateWithAi() {
+  saveAiSettings();
+  const settings = state.aiSettings;
+  const providerKey = settings.provider === "openai" ? settings.openaiKey : settings.provider === "anthropic" ? settings.anthropicKey : "";
+  if (!providerKey) {
+    updateAiStatus("Choose OpenAI or Anthropic and add your own API key first.");
+    focusToolTarget("aiProvider");
+    return;
+  }
+
+  try {
+    updateAiStatus("Asking AI for a sharper GTM plan...");
+    const aiPlan = await requestAiPlan(readProfile(), getSelectedCategories(), settings);
+    applyAiPlan(aiPlan);
+    selectCustomCategoriesFromInput();
+    renderCategories();
+    generateAndRender();
+    activateTab("overview");
+    setActionStatus("AI-enhanced workbook generated. Review the rows before outreach.");
+    updateAiStatus("AI plan applied.");
+  } catch (error) {
+    updateAiStatus(`AI request failed. ${error.message || "Use the built-in generator or try a server proxy."}`);
+  }
+}
+
+async function requestAiPlan(profile, categories, settings) {
+  const prompt = buildAiPrompt(profile, categories);
+  const raw = settings.provider === "openai" ? await callOpenAi(prompt, settings) : await callAnthropic(prompt, settings);
+  return parseAiJson(raw);
+}
+
+function buildAiPrompt(profile, categories) {
+  const payload = {
+    businessName: profile.businessName,
+    businessNiche: profile.businessNiche,
+    markets: profile.markets,
+    coreOffer: profile.coreOffer,
+    idealCustomer: profile.idealCustomer,
+    goals: profile.goals,
+    selectedCategories: categories.map((cat) => cat.name),
+  };
+  return `You are helping a small US business build a practical lead-generation workbook. Return only valid JSON with this shape: {"coreOffer":"...", "idealCustomer":"...", "customVerticals":["..."], "positioningNotes":["..."]}. Use concrete partner/referral/B2B verticals. Do not invent specific businesses, emails, phone numbers, or addresses. Inputs: ${JSON.stringify(payload)}`;
+}
+
+async function callOpenAi(prompt, settings) {
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${settings.openaiKey}`,
+    },
+    body: JSON.stringify({
+      model: settings.openaiModel || "gpt-5-mini",
+      input: prompt,
+    }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error?.message || `OpenAI returned ${response.status}.`);
+  }
+  return extractOpenAiText(data);
+}
+
+function extractOpenAiText(data) {
+  if (typeof data.output_text === "string") return data.output_text;
+  const output = Array.isArray(data.output) ? data.output : [];
+  const chunks = [];
+  output.forEach((item) => {
+    (item.content || []).forEach((content) => {
+      if (typeof content.text === "string") chunks.push(content.text);
+    });
+  });
+  return chunks.join("\n").trim();
+}
+
+async function callAnthropic(prompt, settings) {
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": settings.anthropicKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true",
+    },
+    body: JSON.stringify({
+      model: settings.anthropicModel || "claude-sonnet-4-5",
+      max_tokens: 1200,
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error?.message || `Anthropic returned ${response.status}.`);
+  }
+  return (data.content || []).map((item) => item.text || "").join("\n").trim();
+}
+
+function parseAiJson(text) {
+  const raw = String(text || "").trim();
+  const jsonText = raw.match(/\{[\s\S]*\}/)?.[0] || raw;
+  const parsed = JSON.parse(jsonText);
+  return {
+    coreOffer: String(parsed.coreOffer || "").trim(),
+    idealCustomer: String(parsed.idealCustomer || "").trim(),
+    customVerticals: Array.isArray(parsed.customVerticals) ? parsed.customVerticals.map((item) => String(item).trim()).filter(Boolean).slice(0, 16) : [],
+    positioningNotes: Array.isArray(parsed.positioningNotes) ? parsed.positioningNotes.map((item) => String(item).trim()).filter(Boolean).slice(0, 8) : [],
+  };
+}
+
+function applyAiPlan(aiPlan) {
+  if (aiPlan.coreOffer) {
+    elements.fields.coreOffer.value = aiPlan.coreOffer;
+  }
+  if (aiPlan.idealCustomer) {
+    elements.fields.idealCustomer.value = aiPlan.idealCustomer;
+  }
+  const existing = parseCustomCategoryNames(elements.fields.customVerticals.value);
+  const merged = uniqueStrings([...existing, ...aiPlan.customVerticals]).slice(0, 16);
+  if (merged.length) {
+    elements.fields.customVerticals.value = merged.join(", ");
+  }
+  if (aiPlan.positioningNotes.length) {
+    setActionStatus(aiPlan.positioningNotes.join(" "));
+  }
+}
+
+function parseCustomCategoryNames(value) {
+  return String(value || "")
+    .split(/[\n,]+/)
+    .map((item) => item.trim().replace(/\s+/g, " "))
+    .filter(Boolean);
+}
+
+function uniqueStrings(values) {
+  const seen = new Set();
+  return values.filter((value) => {
+    const key = normalizeHeader(value);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function readJsonStorage(key, fallback) {
